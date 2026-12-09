@@ -60,7 +60,11 @@ export default function EventForm({ initial, onDone, onCancel }: Props) {
       : await supabase.from('events').insert(payload);
     setSaving(false);
     if (error) {
-      setFormError('Something went wrong saving the event. Please try again.');
+      setFormError(
+        error.message.includes('Capacity cannot be lower')
+          ? error.message
+          : 'Something went wrong saving the event. Please try again.'
+      );
       return;
     }
     onDone();
@@ -102,6 +106,7 @@ export default function EventForm({ initial, onDone, onCancel }: Props) {
           className={inputClass()}
           placeholder="What is this event about?"
         />
+        {errors.description && <p className="mt-1 text-xs text-red-600">{errors.description}</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

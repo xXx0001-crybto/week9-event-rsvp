@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, Users, PartyPopper, CircleX, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { EventRow, RsvpRow, RsvpStatus } from '@/lib/types';
-import { countYesRsvps } from '@/lib/types';
+import type { EventRecord, GuestRow, RsvpStatus } from '@/lib/types';
 import { formatDateTime } from '@/lib/format';
 import { validateEmail, validateName } from '@/lib/validation';
 
@@ -12,7 +11,8 @@ interface Props {
 }
 
 export default function EventDetail({ eventId, onChanged }: Props) {
-  const [event, setEvent] = useState<EventRow | null>(null);
+  const [event, setEvent] = useState<EventRecord | null>(null);
+  const [guests, setGuests] = useState<GuestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -26,14 +26,17 @@ export default function EventDetail({ eventId, onChanged }: Props) {
   async function loadEvent() {
     setLoading(true);
     setLoadError(null);
-    const { data, error } = await supabase
-      .from('events')
-      .select('*, rsvps(*)')
-      .eq('id', eventId)
-      .maybeSingle()
-      .overrideTypes<EventRow, { merge: false }>();
+    const [eventRes, guestsRes] = await Promise.all([
+      supabase.from('events').select('*').eq('id', eventId).maybeSingle(),
+      supabase
+        .from('public_rsvps')
+        .select('*')
+        .eq('event_id', eventId)
+        .order('created_at', { ascending: true }),
+    ]);
+    const { data, error } = eventRes;
     setLoading(false);
-    if (error) {
+    if (error || guestsRes.error) {
       setLoadError('Could not load this event. Please try again.');
       return;
     }
@@ -43,6 +46,7 @@ export default function EventDetail({ eventId, onChanged }: Props) {
       return;
     }
     setEvent(data);
+    setGuests(guestsRes.data ?? []);
   }
 
   useEffect(() => {
@@ -50,8 +54,7 @@ export default function EventDetail({ eventId, onChanged }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId]);
 
-  const rsvps = useMemo(() => event?.rsvps ?? [], [event]);
-  const yesCount = event ? countYesRsvps(event) : 0;
+  const yesCount = useMemo(() => guests.filter((g) => g.status === 'yes').length, [guests]);
   const isFull = event ? yesCount >= event.capacity : false;
 
   async function handleRsvp(status: RsvpStatus) {
@@ -64,24 +67,15 @@ export default function EventDetail({ eventId, onChanged }: Props) {
     if (nameErr || emailErr) return;
 
     setSubmitting(true);
-    // Look up an existing RSVP by this email for this event, then insert or update.
-    const existing = rsvps.find(
-      (r) => r.email.trim().toLowerCase() === email.trim().toLowerCase()
-    );
-
-    let errorMessage: string | null = null;
-    if (existing) {
-      const { error } = await supabase
-        .from('rsvps')
-        .update({ name: name.trim(), status })
-        .eq('id', existing.id);
-      errorMessage = error?.message ?? null;
-    } else {
-      const { error } = await supabase
-        .from('rsvps')
-        .insert({ event_id: event.id, name: name.trim(), email: email.trim(), status });
-      errorMessage = error?.message ?? null;
-    }
+    // One database call: it normalises the email, updates an earlier RSVP from the same
+    // person, and rejects a new "yes" when the event is full.
+    const { error } = await supabase.rpc('submit_rsvp', {
+      p_event_id: event.id,
+      p_name: name.trim(),
+      p_email: email.trim(),
+      p_status: status,
+    });
+    const errorMessage = error?.message ?? null;
     setSubmitting(false);
 
     if (errorMessage) {
@@ -275,17 +269,17 @@ export default function EventDetail({ eventId, onChanged }: Props) {
         <h2 className="text-lg font-semibold text-slate-900">
           Guest list{' '}
           <span className="text-sm font-normal text-slate-500">
-            ({rsvps.filter((r) => r.status === 'yes').length} yes · {rsvps.filter((r) => r.status === 'no').length} no)
+            ({yesCount} yes · {guests.length - yesCount} no)
           </span>
         </h2>
-        {rsvps.length === 0 ? (
+        {guests.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">No RSVPs yet. Be the first to respond!</p>
         ) : (
           <ul className="mt-3 divide-y divide-slate-100">
-            {rsvps.map((r: RsvpRow) => (
+            {guests.map((r: GuestRow) => (
               <li key={r.id} className="flex items-center justify-between py-2.5 text-sm">
                 <span className="text-slate-700">
-                  {r.name} <span className="text-slate-400">· {r.email}</span>
+                  {r.name}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${

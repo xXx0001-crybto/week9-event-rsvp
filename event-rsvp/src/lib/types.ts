@@ -9,20 +9,25 @@ export type EventRecord = {
   capacity: number;
   created_at: string;
   updated_at: string;
-}
+};
 
-/** An event as returned by the app's queries: the row plus its embedded RSVPs. */
-export type EventRow = EventRecord & { rsvps?: RsvpRow[] };
+/** An event plus how many guests have said yes (from the `event_attendance` view). */
+export type EventRow = EventRecord & { yes_count: number };
 
-export type RsvpRow = {
+/** A guest as shown publicly: name and answer only. Emails are never sent to the browser. */
+export type GuestRow = {
   id: string;
   event_id: string;
   name: string;
-  email: string;
   status: RsvpStatus;
   created_at: string;
-  updated_at: string;
-}
+};
+
+export type AttendanceRow = {
+  event_id: string;
+  yes_count: number;
+  no_count: number;
+};
 
 export interface Database {
   public: {
@@ -45,37 +50,22 @@ export interface Database {
         };
         Relationships: [];
       };
-      rsvps: {
-        Row: RsvpRow;
-        Insert: {
-          event_id: string;
-          name: string;
-          email: string;
-          status: RsvpStatus;
-        };
-        Update: {
-          name?: string;
-          email?: string;
-          status?: RsvpStatus;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'rsvps_event_id_fkey';
-            columns: ['event_id'];
-            isOneToOne: false;
-            referencedRelation: 'events';
-            referencedColumns: ['id'];
-          },
-        ];
+    };
+    Views: {
+      public_rsvps: { Row: GuestRow; Relationships: [] };
+      event_attendance: { Row: AttendanceRow; Relationships: [] };
+    };
+    Functions: {
+      submit_rsvp: {
+        Args: { p_event_id: string; p_name: string; p_email: string; p_status: RsvpStatus };
+        Returns: undefined;
       };
     };
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
 }
 
 export function countYesRsvps(event: EventRow): number {
-  return (event.rsvps ?? []).filter((r) => r.status === 'yes').length;
+  return event.yes_count;
 }

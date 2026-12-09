@@ -24,16 +24,16 @@ export default function App() {
 
   const loadEvents = useCallback(async () => {
     setError(null);
-    const { data, error: err } = await supabase
-      .from('events')
-      .select('*, rsvps(*)')
-      .order('starts_at', { ascending: true })
-      .overrideTypes<EventRow[], { merge: false }>();
-    if (err) {
+    const [eventsRes, attendanceRes] = await Promise.all([
+      supabase.from('events').select('*').order('starts_at', { ascending: true }),
+      supabase.from('event_attendance').select('*'),
+    ]);
+    if (eventsRes.error || attendanceRes.error) {
       setError('Could not load events. Please refresh the page.');
       return;
     }
-    setEvents(data ?? []);
+    const yesByEvent = new Map((attendanceRes.data ?? []).map((a) => [a.event_id, a.yes_count]));
+    setEvents((eventsRes.data ?? []).map((e) => ({ ...e, yes_count: yesByEvent.get(e.id) ?? 0 })));
     setLoading(false);
   }, []);
 
