@@ -1,0 +1,6 @@
+list shows event + '1 spot left': True
+guest list shows name: True | shows any email address: False
+RSVP sent through submit_rsvp: {"p_event_id":"11111111-1111-1111-1111-111111111111","p_name":"Bob","p_email":"BOB@Example.com","p_status":"yes"}
+'Event full' error from the database shown to the visitor: True
+over-long name blocked in the browser: True
+page errors: []

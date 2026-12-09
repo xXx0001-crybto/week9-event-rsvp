@@ -1,0 +1,14 @@
+applied: 20261209020319_create_events_and_rsvps.sql, 20261209020330_rsvps_capacity_triggers.sql 
+
+[PASS] third 'yes' on a capacity-2 event is rejected  (Event full)
+[PASS] a 'no' RSVP is still accepted on a full event
+[FAIL] one RSVP per person even if the email's letter case differs  (2 rows)
+[FAIL] capacity cannot be lowered below the guests already attending
+[FAIL] two simultaneous RSVPs for the last seat: only one is accepted  (2 yes for capacity 1; {'v2': 'ok', 'v1': 'ok'})
+[FAIL] database rejects: blank event title
+[FAIL] database rejects: 2,000,000-character title
+[FAIL] database rejects: blank guest name
+[FAIL] database rejects: invalid guest email
+[FAIL] anonymous visitors cannot read guest emails  (emails readable)
+
+2/10 checks passed

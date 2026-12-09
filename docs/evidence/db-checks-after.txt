@@ -1,0 +1,17 @@
+applied: 20261209020319_create_events_and_rsvps.sql, 20261209020330_rsvps_capacity_triggers.sql, 20261209040000_harden_rsvps.sql, 20261209050000_private_guest_emails.sql 
+
+[PASS] third 'yes' on a capacity-2 event is rejected  (Event full)
+[PASS] a 'no' RSVP is still accepted on a full event
+[PASS] one RSVP per person even if the email's letter case differs  (1 rows)
+[PASS] capacity cannot be lowered below the guests already attending  (Capacity cannot be lower than the 3 guests already attending)
+[PASS] two simultaneous RSVPs for the last seat: only one is accepted  (1 yes for capacity 1; {'v1': 'ok', 'v2': 'Event full'})
+[PASS] database rejects: blank event title  (new row for relation "events" violates check constraint "events_title_len")
+[PASS] database rejects: 2,000,000-character title  (new row for relation "events" violates check constraint "events_title_len")
+[PASS] database rejects: blank guest name  (new row for relation "rsvps" violates check constraint "rsvps_name_len")
+[PASS] database rejects: invalid guest email  (new row for relation "rsvps" violates check constraint "rsvps_email_format")
+[PASS] anonymous visitors cannot read guest emails  (permission denied for table rsvps)
+[PASS] public guest list exposes no email column  (columns: ['id', 'event_id', 'name', 'status', 'created_at'])
+[PASS] re-submitting your own RSVP on a full event updates it  (yes_count=1)
+[PASS] the update changed the name instead of adding a guest  (['Zed Renamed'])
+
+13/13 checks passed
