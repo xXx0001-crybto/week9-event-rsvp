@@ -27,7 +27,8 @@ export default function App() {
     const { data, error: err } = await supabase
       .from('events')
       .select('*, rsvps(*)')
-      .order('starts_at', { ascending: true });
+      .order('starts_at', { ascending: true })
+      .overrideTypes<EventRow[], { merge: false }>();
     if (err) {
       setError('Could not load events. Please refresh the page.');
       return;

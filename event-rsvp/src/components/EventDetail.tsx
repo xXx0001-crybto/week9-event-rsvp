@@ -30,7 +30,8 @@ export default function EventDetail({ eventId, onChanged }: Props) {
       .from('events')
       .select('*, rsvps(*)')
       .eq('id', eventId)
-      .maybeSingle();
+      .maybeSingle()
+      .overrideTypes<EventRow, { merge: false }>();
     setLoading(false);
     if (error) {
       setLoadError('Could not load this event. Please try again.');

@@ -1,6 +1,6 @@
 export type RsvpStatus = 'yes' | 'no';
 
-export interface EventRow {
+export type EventRecord = {
   id: string;
   title: string;
   description: string;
@@ -9,10 +9,12 @@ export interface EventRow {
   capacity: number;
   created_at: string;
   updated_at: string;
-  rsvps?: RsvpRow[];
 }
 
-export interface RsvpRow {
+/** An event as returned by the app's queries: the row plus its embedded RSVPs. */
+export type EventRow = EventRecord & { rsvps?: RsvpRow[] };
+
+export type RsvpRow = {
   id: string;
   event_id: string;
   name: string;
@@ -26,7 +28,7 @@ export interface Database {
   public: {
     Tables: {
       events: {
-        Row: EventRow;
+        Row: EventRecord;
         Insert: {
           title: string;
           description?: string;
@@ -41,6 +43,7 @@ export interface Database {
           location?: string;
           capacity?: number;
         };
+        Relationships: [];
       };
       rsvps: {
         Row: RsvpRow;
@@ -55,8 +58,21 @@ export interface Database {
           email?: string;
           status?: RsvpStatus;
         };
+        Relationships: [
+          {
+            foreignKeyName: 'rsvps_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: false;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
   };
 }
 
